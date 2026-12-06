@@ -2,4 +2,13 @@
 <resources>
     <color name="ic_bg">#E8501A</color>
     <color name="accent">#E8501A</color>
+    <color name="accent_pressed">#B83C10</color>
+    <color name="bg">#FFFFFF</color>
+    <color name="stop_red">#C8231A</color>
+    <color name="w_text">#FFFFFF</color>
+    <color name="w_text_off">#80FFFFFF</color>
+    <color name="n_text">#1B1C20</color>
+    <color name="n_text_off">#801B1C20</color>
+    <color name="n_stop_fill">#14000000</color>
+    <color name="n_stop_line">#33000000</color>
 </resources>

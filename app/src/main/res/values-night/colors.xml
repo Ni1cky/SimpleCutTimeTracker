@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#111214</color>
+    <color name="stop_red">#FF7B72</color>
+    <color name="n_text">#F1F2F4</color>
+    <color name="n_text_off">#80F1F2F4</color>
+    <color name="n_stop_fill">#1FFFFFFF</color>
+    <color name="n_stop_line">#33FFFFFF</color>
+</resources>
