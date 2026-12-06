@@ -171,6 +171,10 @@ input[type=range]{width:100%;margin:12px 0 4px;accent-color:var(--ac);height:28p
 .sw::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--mu);transition:transform .15s}
 .sw:checked{background:var(--ac);border-color:var(--ac)}
 .sw:checked::after{transform:translateX(20px);background:#fff}
+.lhead{width:100%;border:0;background:none;display:flex;justify-content:space-between;align-items:center;padding:4px 0;min-height:44px;text-align:left;font-size:16px}
+.lhead small{display:block;font-size:13px;color:var(--mu)}
+.lhead svg{width:22px;height:22px;transition:transform .15s}
+.lhead[aria-expanded=true] svg{transform:rotate(180deg)}
 .lrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln)}
 .lrow:last-child{border-bottom:0}
 .lrow input[type=text]{border:0;background:none;padding:8px 0;font-size:16px;width:100%}
@@ -291,7 +295,7 @@ const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return n+' '+(m==1&&h!=11?a:m>=2&&
 /* ---------- data ---------- */
 function demo(){
   const L=[['work','Работа',0,1],['sleep','Сон',7,1],['sport','Спорт',1,1],['road','Дорога',9,0],['food','Еда',3,0],['phone','Телефон',4,0],['study','Учёба',2,0],['home','Быт',5,0],['rest','Отдых',6,0]];
-  const labels=L.map(([id,name,c,p])=>({id,name,color:PAL[c],pinned:!!p}));
+  const labels=L.map(([id,name,c,p],i)=>({id,name,color:PAL[c],pinned:!!p,created:now()-(40-i*3)*864e5}));
   const wk=[['07:30','food'],['07:55','road'],['08:40','work'],['10:50','phone'],['11:05','work'],['13:00','food'],['13:40','work'],['15:30','phone'],['15:50','work'],['18:30','road'],['19:10','sport'],['20:20','food'],['21:00','rest'],['22:10','study'],['23:00','home'],['23:35','sleep']];
   const we=[['09:20','food'],['10:00','home'],['11:30','rest'],['13:10','food'],['14:00','sport'],['15:30','phone'],['16:10','rest'],['18:00','road'],['18:40','rest'],['22:20','road'],['23:00','phone'],['23:50','sleep']];
   let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -321,6 +325,7 @@ function demo(){
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.segs){S=j.S;off=j.off||0;return}}catch(e){}S=demo()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({S,off,segs:1}))}catch(e){}}
 load(); if(!S||!S.segs)S=demo();
+S.labels.forEach((l,i)=>{if(l.created==null)l.created=now()-(40-i*3)*864e5});
 const lab=id=>S.labels.find(l=>l.id==id);
 const running=()=>S.segs.find(s=>s.e==null);
 const segEnd=s=>s.e??now();
@@ -328,6 +333,7 @@ const sorted=()=>S.segs.slice().sort((a,b)=>a.s-b.s);
 const inRange=(a,b)=>sorted().filter(s=>s.s<b&&segEnd(s)>a);
 
 /* ---------- ui state ---------- */
+let labOpen=false, lq='';
 let tab='now', sub=null, viewDay=dayStart(now()), sMode='day', sDay=dayStart(now()), sWeek=weekStart(now()), sRange=[addDays(dayStart(now()),-13),dayStart(now())];
 let armed=0, armTimer=null, sheet=null, toastT=null, swipe=null, openRow=null, devView=null;
 
@@ -374,7 +380,7 @@ function chipSets(seg,q){
   return {day,pinned,recent};
 }
 function chip(id,cur){const l=lab(id);return '<button class="chip'+(id==cur?' on':'')+'" data-pick="'+esc(id)+'"><i style="background:'+l.color+'"></i>'+esc(l.name)+'</button>'}
-function newLabel(name,pinned){const used=new Set(S.labels.map(l=>l.color));const color=PAL.find(c=>!used.has(c))||PAL[S.labels.length%PAL.length];const l={id:uid(),name,color,pinned:!!pinned};S.labels.push(l);return l}
+function newLabel(name,pinned){const used=new Set(S.labels.map(l=>l.color));const color=PAL.find(c=>!used.has(c))||PAL[S.labels.length%PAL.length];const l={id:uid(),name,color,pinned:!!pinned,created:now()};S.labels.push(l);return l}
 
 /* ---------- render ---------- */
 function setNav(){
@@ -474,13 +480,24 @@ function vStats(){
   h+='<p class="note">Проценты считаются от отслеженного времени. '+(multi?'«В день» = всего, делённое на '+plural(g.days,'день','дня','дней')+(b>t?' (прошедшие дни периода)':'')+'. ':'')+'Отрезки через полночь делятся между днями.</p>';
   return h;
 }
+function labList(){
+  const cnt={};for(const s of S.segs)if(s.l)cnt[s.l]=(cnt[s.l]||0)+1;
+  const star='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
+  const q=lq.trim().toLowerCase();
+  const by=(a,b)=>(b.created||0)-(a.created||0);
+  const f=S.labels.filter(l=>!q||l.name.toLowerCase().includes(q));
+  const pin=f.filter(l=>l.pinned).sort(by),rest=f.filter(l=>!l.pinned).sort(by);
+  const row=l=>'<div class="lrow"><span class="dot" style="background:'+l.color+'"></span><input type="text" data-ren="'+l.id+'" value="'+esc(l.name)+'" aria-label="Название подписи"><span class="cnt">'+(cnt[l.id]||0)+'</span><button class="star" data-pin="'+l.id+'" aria-pressed="'+l.pinned+'" aria-label="Закрепить">'+star+'</button></div>';
+  if(!f.length)return '<p>Ничего не найдено</p>';
+  return (pin.length?'<div class="sec">★ Закреплённые</div>'+pin.map(row).join(''):'')+(rest.length?'<div class="sec">Остальные</div>'+rest.map(row).join(''):'');
+}
 function vSet(){
   const cnt={};for(const s of S.segs)if(s.l)cnt[s.l]=(cnt[s.l]||0)+1;
   const star='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
   let h='<div class="set"><h2>Кнопка «Стоп»</h2><div class="item"><div class="r"><span>Окно для второго нажатия</span><output class="num" id="ow">'+S.set.win+' с</output></div><input type="range" id="win" min="1" max="6" step="1" value="'+S.set.win+'" aria-label="Окно для второго нажатия, секунд"><p>Первое нажатие на «Стоп» взводит кнопку, второе в течение этого времени останавливает. Так же в виджете и в уведомлении.</p></div>';
   h+='<h2>Защита от забывания</h2><div class="item"><div class="r"><span>Автостоп отрезка через</span><output class="num" id="oa">'+S.set.auto+' ч</output></div><input type="range" id="auto" min="4" max="48" step="1" value="'+S.set.auto+'" aria-label="Автостоп, часов"><p>Отрезок, который идёт дольше, закрывается ровно на этой отметке.</p></div>';
   h+='<div class="item"><div class="r"><label for="lock">Кнопки в уведомлении и на экране блокировки</label><input type="checkbox" class="sw" id="lock"'+(S.set.lock?' checked':'')+'></div><p>Постоянное уведомление с таймером, кнопкой «Отрезать» и «Стоп». Работает без разблокировки.</p></div>';
-  h+='<h2>Подписи</h2><div class="item">'+S.labels.map(l=>'<div class="lrow"><span class="dot" style="background:'+l.color+'"></span><input type="text" data-ren="'+l.id+'" value="'+esc(l.name)+'" aria-label="Название подписи"><span class="cnt">'+(cnt[l.id]||0)+'</span><button class="star" data-pin="'+l.id+'" aria-pressed="'+l.pinned+'" aria-label="Закрепить">'+star+'</button></div>').join('')+'<p>Звёздочка закрепляет подпись: она всегда есть в списке выбора, даже если в этот день её ещё не было. Число справа: сколько отрезков с этой подписью.</p></div>';
+  h+='<h2>Подписи</h2><div class="item"><button class="lhead" data-act="labtoggle" aria-expanded="'+labOpen+'"><span>Все подписи · '+S.labels.length+'<small>закреплено '+S.labels.filter(l=>l.pinned).length+'</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>'+(labOpen?'<input class="q" id="lq" placeholder="Поиск по подписям" value="'+esc(lq)+'" autocomplete="off" style="margin-top:10px"><div id="llist">'+labList()+'</div><p>Сверху закреплённые, ниже остальные. Внутри групп новые выше старых. Звёздочка закрепляет: подпись всегда видна при выборе. Число справа: сколько отрезков с ней.</p>':'')+'</div>';
   h+='<h2>Данные</h2><div class="item"><div class="btns"><button class="btn" data-act="csv">Экспорт в CSV</button></div><div id="csvbox"></div><p>В приложении это будет файл. Здесь текст можно скопировать.</p></div>';
   h+='<h2>Только для прототипа</h2><div class="item"><div class="btns"><button class="btn" data-act="w">Виджет</button><button class="btn" data-act="l">Экран блокировки</button></div><p style="margin-bottom:10px">Посмотреть и потыкать виджет на рабочем столе и уведомление на заблокированном экране.</p><div class="btns"><button class="btn" data-act="t15">+15 мин</button><button class="btn" data-act="t60">+1 час</button><button class="btn" data-act="reset">Сбросить демо</button></div><p>Перемотка времени вперёд, чтобы отрезки не были по 5 секунд. Сейчас в прототипе: '+dLong(now())+', '+fT(now())+'.</p></div></div>';
   return h;
@@ -643,6 +660,7 @@ document.addEventListener('click',e=>{
   const a=t.dataset.act;
   if(a=='cut'){const btn=t;btn.classList.add('hit');setTimeout(()=>btn.classList.remove('hit'),120);return cut()}
   if(a=='stop')return stopTap();
+  if(a=='labtoggle'){labOpen=!labOpen;return render()}
   if(a=='nob'){S.banner=false;save();return render()}
   if(a=='goday'){tab='day';viewDay=dayStart(now());return render()}
   if(a=='dprev'){viewDay=addDays(viewDay,-1);return render()}
@@ -663,6 +681,7 @@ $('#scrim').onclick=closeSheet;
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id=='q'){sheet.q=t.value;const s=S.segs.find(x=>x.id==sheet.id);if(s)$('#cb').innerHTML=chipsHTML(s,sheet.q);return}
+  if(t.id=='lq'){lq=t.value;$('#llist').innerHTML=labList();return}
   if(t.id=='win'){S.set.win=+t.value;$('#ow').textContent=t.value+' с';save()}
   if(t.id=='auto'){S.set.auto=+t.value;$('#oa').textContent=t.value+' ч';save();autoStop()}
   if(t.id=='lock'){S.set.lock=t.checked;save()}
