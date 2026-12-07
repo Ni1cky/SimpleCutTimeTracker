@@ -24,6 +24,23 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
+      # Android images for the tests, fetched ahead with retries and kept between builds,
+      # so a network hiccup during the tests cannot fail the build.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: robolectric-images-13-15
+
+      - name: Fetch test images
+        run: |
+          for v in 13-robolectric-9030017-i7 15-robolectric-12650502-i7; do
+            for i in 1 2 3 4; do
+              mvn -q dependency:get -Dartifact=org.robolectric:android-all-instrumented:$v -Dtransitive=false && break
+              echo "retry $i"; sleep 10
+            done
+          done
+          ls -la ~/.m2/repository/org/robolectric/android-all-instrumented/*/
+
       - name: Tests
         run: gradle :app:testDebugUnitTest --no-daemon
 
