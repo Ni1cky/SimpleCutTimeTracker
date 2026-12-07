@@ -62,15 +62,13 @@ fun SettingsScreen() {
     val p = LocalP.current
     val context = LocalContext.current
     val snack = LocalSnack.current
-    val v by Store.version.collectAsState()
+    val v = Store.version.collectAsState().value
     var labOpen by remember { mutableStateOf(false) }
     var lq by remember { mutableStateOf("") }
     var renaming by remember { mutableStateOf<Label?>(null) }
     var win by remember { mutableFloatStateOf(Store.settings.stopWindowSec.toFloat()) }
     var auto by remember { mutableFloatStateOf(Store.settings.autoStopHours.toFloat()) }
-    var notifTick by remember { mutableStateOf(0) }
-
-    val askNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notifTick++; Surfaces.refresh(context) }
+    val enableNotif = rememberNotificationEnabler()
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri: Uri? ->
         if (uri != null) {
             try {
@@ -111,24 +109,25 @@ fun SettingsScreen() {
 
         H("Экран блокировки и виджет")
         Item {
+            val allowed = v >= 0 && Surfaces.canNotify(context)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Кнопки в уведомлении и на экране блокировки", Modifier.weight(1f), color = p.ink)
                 Switch(
                     checked = Store.settings.lockScreen,
                     onCheckedChange = { on ->
                         Store.updateSettings(context) { lockScreen = on }
-                        if (on && Build.VERSION.SDK_INT >= 33 && !Surfaces.canNotify(context)) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        if (on && !Surfaces.canNotify(context)) enableNotif()
                     },
                     colors = SwitchDefaults.colors(checkedTrackColor = p.ac)
                 )
             }
-            Note("Постоянное уведомление с таймером, кнопкой «Отрезать» и «Стоп». Работает без разблокировки.")
-            if (notifTick >= 0 && Store.settings.lockScreen && !Surfaces.canNotify(context)) {
+            Note("Постоянное уведомление с таймером, кнопкой «Отрезать» и «Стоп». Работает без разблокировки. Убрать его можно только этим переключателем: смахнуть закреплённое уведомление Android не даёт.")
+            if (Store.settings.lockScreen && !allowed) {
                 Spacer(Modifier.height(8.dp))
-                BigButton("Разрешить уведомления", Modifier.fillMaxWidth()) {
-                    if (Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    else context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
-                }
+                Text("Уведомления для SimplestCut выключены в системе, поэтому кнопок сейчас нет.", fontSize = 14.sp, color = p.dg)
+                Spacer(Modifier.height(8.dp))
+                BigButton("Включить уведомления", Modifier.fillMaxWidth()) { enableNotif() }
+                Note("Если откроются системные настройки, включи там уведомления и вернись в приложение.")
             }
             Spacer(Modifier.height(8.dp))
             BigButton("Не давать системе усыплять приложение", Modifier.fillMaxWidth(), primary = false) {

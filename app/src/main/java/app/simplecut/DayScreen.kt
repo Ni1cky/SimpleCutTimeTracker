@@ -62,7 +62,7 @@ fun DayScreen(ui: UiState) {
     val p = LocalP.current
     val context = LocalContext.current
     val snack = LocalSnack.current
-    val v by Store.version.collectAsState()
+    val v = Store.version.collectAsState().value
     val now = rememberNow()
     val today = Days.today()
     val day = ui.day

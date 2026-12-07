@@ -99,7 +99,7 @@ object Surfaces {
 
     // ---------- notification ----------
 
-    private fun ensureChannel(context: Context) {
+    fun ensureChannel(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) != null) return
         // Default importance (not "silent") so that it shows on the lock screen; no sound, no vibration.
@@ -111,8 +111,34 @@ object Surfaces {
         nm.createNotificationChannel(ch)
     }
 
-    fun canNotify(context: Context): Boolean =
-        Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    /** True only when the notification can really be shown: permission, app switch and our channel all allow it. */
+    fun canNotify(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (!nm.areNotificationsEnabled()) return false
+        val ch = nm.getNotificationChannel(CHANNEL)
+        return ch == null || ch.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    /** Opens the system page where the user can turn our notifications back on. */
+    fun openNotificationSettings(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        ensureChannel(context)
+        val channelOff = nm.areNotificationsEnabled() && (nm.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE)
+        val i = if (channelOff)
+            Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, CHANNEL)
+        else
+            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { context.startActivity(i) } catch (_: Exception) {
+            try {
+                context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + context.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: Exception) {}
+        }
+    }
 
     fun updateNotification(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)

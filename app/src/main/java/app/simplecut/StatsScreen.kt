@@ -52,7 +52,7 @@ import java.time.temporal.ChronoUnit
 @Composable
 fun StatsScreen(ui: UiState) {
     val p = LocalP.current
-    @Suppress("UNUSED_VARIABLE") val v by Store.version.collectAsState()
+    val v = Store.version.collectAsState().value
     val now = rememberNow(30_000L)
     val today = Days.today()
     var cal by remember { mutableStateOf(false) }

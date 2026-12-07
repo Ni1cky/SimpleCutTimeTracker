@@ -68,6 +68,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         Store.autoStop(this)
+        // Notifications may have been switched back on in system settings meanwhile.
+        Surfaces.refresh(this)
         Store.version.value = Store.version.value + 1
     }
 }
@@ -108,10 +110,11 @@ fun AppRoot() {
     }
 
     // Android 13+: ask once for permission to show the lock-screen notification.
-    val askNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { Surfaces.refresh(context) }
+    val enableNotif = rememberNotificationEnabler()
     LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= 33 && Store.settings.lockScreen && !Surfaces.canNotify(context)) {
-            askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
+        // Only on the very first launch; later the switch in settings is the way.
+        if (Build.VERSION.SDK_INT >= 33 && Store.settings.lockScreen && !Surfaces.canNotify(context) && !askedForNotifications(context)) {
+            enableNotif()
         }
     }
 

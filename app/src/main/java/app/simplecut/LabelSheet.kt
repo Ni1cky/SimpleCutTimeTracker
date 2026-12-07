@@ -100,7 +100,7 @@ fun LabelSheet(startId: String, review: Boolean, onDismiss: () -> Unit) {
     val p = LocalP.current
     val context = LocalContext.current
     val snack = LocalSnack.current
-    val v by Store.version.collectAsState()
+    val v = Store.version.collectAsState().value
     var cur by remember { mutableStateOf(startId) }
     var mode by remember { mutableStateOf(0) } // 0 label, 1 time, 2 split
     var q by remember { mutableStateOf("") }

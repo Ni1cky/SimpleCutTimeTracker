@@ -47,7 +47,7 @@ fun NowScreen(ui: UiState) {
     val context = LocalContext.current
     val view = LocalView.current
     val snack = LocalSnack.current
-    @Suppress("UNUSED_VARIABLE") val v by Store.version.collectAsState()
+    val v = Store.version.collectAsState().value
     val armed = Store.isArmed()
     val now = rememberNow(if (armed) 50L else 1000L)
     val r = Store.running()
