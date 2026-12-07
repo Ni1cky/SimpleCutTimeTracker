@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -177,7 +178,33 @@ private fun SegRow(
     val e = s.end ?: now
     val run = s.end == null
 
-    Box(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(14.dp))) {
+    val del by rememberUpdatedState(onDelete)
+    val setOpen by rememberUpdatedState(onOpen)
+    val isOpen by rememberUpdatedState(open)
+
+    // The swipe is caught on the whole row, so the second swipe works on the red part too.
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 6.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .pointerInput(s.id) {
+                detectHorizontalDragGestures(
+                    onDragStart = { dragging = true; drag = 0f },
+                    onDragEnd = {
+                        dragging = false
+                        when {
+                            isOpen && drag < -thrDel -> del()
+                            !isOpen && drag < -thrOpen -> setOpen(true)
+                            isOpen && drag > 20f -> setOpen(false)
+                            else -> {}
+                        }
+                        drag = 0f
+                    },
+                    onDragCancel = { dragging = false; drag = 0f }
+                ) { change, amount -> change.consume(); drag += amount }
+            }
+    ) {
         Box(
             Modifier.matchParentSize().background(p.dg).clickable { onDelete() }.padding(end = 16.dp),
             contentAlignment = Alignment.CenterEnd
@@ -190,22 +217,6 @@ private fun SegRow(
                 .height(IntrinsicSize.Min)
                 .background(p.sf)
                 .then(if (run) Modifier.border(1.5.dp, p.ac, RoundedCornerShape(14.dp)) else Modifier)
-                .pointerInput(open, s.id) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { dragging = true; drag = 0f },
-                        onDragEnd = {
-                            dragging = false
-                            when {
-                                open && drag < -thrDel -> onDelete()
-                                !open && drag < -thrOpen -> onOpen(true)
-                                open && drag > 20f -> onOpen(false)
-                                else -> {}
-                            }
-                            drag = 0f
-                        },
-                        onDragCancel = { dragging = false; drag = 0f }
-                    ) { change, amount -> change.consume(); drag += amount }
-                }
                 .clickable { onTap() }
                 .padding(start = 10.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
