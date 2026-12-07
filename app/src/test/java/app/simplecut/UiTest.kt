@@ -57,25 +57,42 @@ class UiTest {
         sw.assertIsOn()
     }
 
-    /** First swipe shows "Удалить", the second one started on the red part deletes (it once did nothing). */
-    @Test fun secondSwipeOnRedPartDeletes() {
+    private fun threeSegments() {
         t = at(9); Store.cut(ctx)
         t = at(10); Store.cut(ctx)
         t = at(11); Store.cut(ctx)
         t = at(12)
+    }
+
+    /** First swipe shows "Удалить"; a second swipe that starts on the red part deletes (it once did nothing). */
+    @Test fun secondSwipeOnRedPartDeletes() {
+        threeSegments()
         val ui = UiState().apply { day = today }
         rule.setContent { SimplestCutTheme { DayScreen(ui) } }
 
         rule.onNodeWithText("09:00 – 10:00").performTouchInput { swipeLeft() }
         rule.waitForIdle()
-        rule.mainClock.advanceTimeBy(500)
         assertEquals(3, Store.segments.size)
 
-        // every row has its own red part; the first row is 09:00–10:00
-        rule.onAllNodesWithText("Удалить · ещё свайп", useUnmergedTree = true)[0].performTouchInput { swipeLeft() }
+        // The red layer of the first row; start at its right edge, which is uncovered once the row is open.
+        rule.onAllNodesWithText("Удалить · ещё свайп")[0].performTouchInput {
+            swipeLeft(startX = right - 4f, endX = right - width * 0.6f)
+        }
         rule.waitForIdle()
         assertEquals(2, Store.segments.size)
         assertTrue(Store.segments.none { it.start == at(9) })
+    }
+
+    /** The second swipe also works when it starts on the grey part of the row. */
+    @Test fun secondSwipeOnGreyPartDeletes() {
+        threeSegments()
+        val ui = UiState().apply { day = today }
+        rule.setContent { SimplestCutTheme { DayScreen(ui) } }
+        rule.onNodeWithText("09:00 – 10:00").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        rule.onNodeWithText("09:00 – 10:00").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        assertEquals(2, Store.segments.size)
     }
 
     /** A single swipe alone never deletes. */
