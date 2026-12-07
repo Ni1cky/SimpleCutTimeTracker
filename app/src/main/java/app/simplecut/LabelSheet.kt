@@ -264,8 +264,9 @@ fun LabelSheet(startId: String, review: Boolean, onDismiss: () -> Unit) {
                     Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         BigButton("Назад", Modifier.weight(1f), primary = false) { mode = 0 }
                         BigButton("Сохранить", Modifier.weight(1f)) {
-                            val ns = timeOn(s.start, start.first, start.second)
-                            var ne: Long? = if (s.end == null) null else timeOn(s.end!!, end.first, end.second)
+                            // A time left as it was keeps its exact seconds.
+                            val ns = if (start == hm(s.start)) s.start else timeOn(s.start, start.first, start.second)
+                            var ne: Long? = if (s.end == null) null else if (end == hm(s.end!!)) s.end else timeOn(s.end!!, end.first, end.second)
                             if (ne != null && ne <= ns) ne = timeOn(ns, end.first, end.second).let { if (it <= ns) nextDay(it) else it }
                             when (val res = Store.editTime(context, cur, ns, ne, move)) {
                                 is Result.Ok -> { mode = 0; snack("Время сохранено", null, null) }

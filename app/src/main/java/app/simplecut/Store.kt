@@ -249,13 +249,20 @@ object Store {
      * shared boundary too, so no gap or overlap appears.
      */
     @Synchronized
-    fun editTime(context: Context, id: String, newStart: Long, newEnd: Long?, moveNeighbours: Boolean): Result {
+    fun editTime(context: Context, id: String, pickedStart: Long, pickedEnd: Long?, moveNeighbours: Boolean): Result {
         val s = segment(id) ?: return Result.Error("Отрезок не найден")
+        val prevAdj = segments.firstOrNull { it.id != s.id && it.end == s.start }
+        val nextAdj = if (s.end != null) segments.firstOrNull { it.id != s.id && it.start == s.end } else null
+        // Times are picked to the minute, boundaries are kept to the millisecond. A time picked in the
+        // same minute as a neighbour's boundary docks exactly onto it instead of overlapping by seconds.
+        val fixed = segments.filter { it.id != s.id && !(moveNeighbours && (it === prevAdj || it === nextAdj)) }
+        val newStart = fixed.mapNotNull { it.end }.firstOrNull { minuteOf(it) == minuteOf(pickedStart) && it < pickedStart + MINUTE } ?: pickedStart
+        val newEnd = pickedEnd?.let { pe -> fixed.map { it.start }.firstOrNull { minuteOf(it) == minuteOf(pe) } ?: pe }
         if (newEnd != null && newEnd <= newStart) return Result.Error("Конец должен быть позже начала")
         if (newStart > now()) return Result.Error("Начало не может быть в будущем")
         if (newEnd != null && newEnd > now()) return Result.Error("Конец не может быть в будущем")
-        val prev = segments.firstOrNull { it.id != s.id && it.end == s.start }
-        val next = if (s.end != null) segments.firstOrNull { it.id != s.id && it.start == s.end } else null
+        val prev = prevAdj
+        val next = nextAdj
         if (moveNeighbours) {
             if (prev != null && newStart <= prev.start) return Result.Error("Начало заходит за весь предыдущий отрезок. Удали его или поставь время позже.")
             if (next != null && newEnd != null && endOf(next) <= newEnd) return Result.Error("Конец заходит за весь следующий отрезок.")
@@ -273,6 +280,8 @@ object Store {
         Alarms.scheduleAutoStop(context)
         return Result.Ok
     }
+
+    private fun minuteOf(t: Long) = Math.floorDiv(t, MINUTE)
 
     /** Cuts a segment in two at [at]; the second part has no label. Returns its id. */
     @Synchronized

@@ -169,6 +169,42 @@ class StoreTest {
         assertEquals(at(10), Store.segments[1].start)
     }
 
+    /** The case from real use: the previous one ended at 14:49:37, the new one is moved to start at 14:49. */
+    @Test fun pickedMinuteDocksOntoPreviousEnd() {
+        setTime(at(9)); Store.cut(ctx)
+        setTime(at(14, 49) + 37_000); Store.stopTap(ctx); Store.stopTap(ctx)
+        setTime(at(14, 59) + 12_000); Store.cut(ctx)
+        setTime(at(15) + 5_000); Store.stopTap(ctx); Store.stopTap(ctx)
+        setTime(at(16))
+        val late = Store.segments[1]
+        val r = Store.editTime(ctx, late.id, at(14, 49), late.end, moveNeighbours = false)
+        assertTrue(r is Result.Ok)
+        assertEquals(at(14, 49) + 37_000, late.start)
+        assertEquals(Store.segments[0].end, late.start)
+    }
+
+    @Test fun pickedMinuteDocksOntoNextStart() {
+        setTime(at(9)); Store.cut(ctx)
+        setTime(at(10) + 20_000); Store.stopTap(ctx); Store.stopTap(ctx)
+        setTime(at(11) + 40_000); Store.cut(ctx)
+        setTime(at(12))
+        val first = Store.segments[0]
+        val r = Store.editTime(ctx, first.id, first.start, at(11), moveNeighbours = false)
+        assertTrue(r is Result.Ok)
+        assertEquals(at(11) + 40_000, first.end)
+    }
+
+    @Test fun realOverlapIsStillRefused() {
+        setTime(at(9)); Store.cut(ctx)
+        setTime(at(14, 49) + 37_000); Store.stopTap(ctx); Store.stopTap(ctx)
+        setTime(at(14, 59)); Store.cut(ctx)
+        setTime(at(15)); Store.stopTap(ctx); Store.stopTap(ctx)
+        val late = Store.segments[1]
+        val r = Store.editTime(ctx, late.id, at(14, 48), late.end, moveNeighbours = false)
+        assertTrue(r is Result.Error)
+        assertEquals(at(14, 59), late.start)
+    }
+
     @Test fun editTimeRefusesFuture() {
         Store.cut(ctx); setTime(at(10)); Store.cut(ctx)
         val r = Store.editTime(ctx, Store.segments[0].id, at(9), at(13), moveNeighbours = true)
