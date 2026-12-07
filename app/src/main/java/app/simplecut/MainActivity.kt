@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         Store.init(this)
-        setContent { SimpleCutTheme { AppRoot() } }
+        setContent { SimplestCutTheme { AppRoot() } }
     }
 
     override fun onResume() {
@@ -131,7 +131,7 @@ fun AppRoot() {
                         IconButton(onClick = { ui.settings = false }) { Icon(Icons.Filled.ArrowBack, "Назад", tint = p.ink) }
                     } else Box(Modifier.width(12.dp))
                     Text(
-                        if (ui.settings) "Настройки" else listOf("SimpleCut", "День", "Статистика")[ui.tab],
+                        if (ui.settings) "Настройки" else listOf("SimplestCut", "День", "Статистика")[ui.tab],
                         fontSize = 22.sp, fontWeight = FontWeight.Bold, color = p.ink, modifier = Modifier.weight(1f)
                     )
                     if (!ui.settings) IconButton(onClick = { ui.settings = true }) { Icon(Icons.Filled.Settings, "Настройки", tint = p.ink) }

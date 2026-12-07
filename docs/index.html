@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="theme-color" content="#111214">
-<title>SimpleCut прототип</title>
+<title>SimplestCut прототип</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&display=swap" rel="stylesheet">
 <style>
@@ -48,7 +48,7 @@ button{cursor:pointer}
 <div id="app">
   <header class="top">
     <button class="ib" id="back" hidden aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <h1 id="ttl">SimpleCut</h1>
+    <h1 id="ttl">SimplestCut</h1>
     <button class="ib" id="gear" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
   <main id="scr"></main>
@@ -387,7 +387,7 @@ function setNav(){
   for(const b of document.querySelectorAll('#nav button'))b.toggleAttribute('aria-current',false),b.getAttribute('data-tab')==tab&&!sub&&b.setAttribute('aria-current','page');
   $('#nav').style.display=sub?'none':'';
   $('#back').hidden=!sub;$('#gear').hidden=!!sub;
-  $('#ttl').textContent=sub?'Настройки':{now:'SimpleCut',day:'День',stats:'Статистика'}[tab];
+  $('#ttl').textContent=sub?'Настройки':{now:'SimplestCut',day:'День',stats:'Статистика'}[tab];
 }
 function render(){
   setNav();
@@ -639,7 +639,7 @@ function renderDev(){
   } else {
     const dd=new Date(t);
     h+='<div class="lock"><div class="clk num">'+fT(t)+'</div><div class="dte">'+new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'}).format(dd)+'</div>';
-    h+=S.set.lock?'<div class="ntf"><div class="nh"><i></i>SimpleCut · '+(r?'идёт отрезок':'остановлено')+'</div><div class="nb"><b class="num" data-live="nrun">'+(r?fClock(t-r.s):'Таймер остановлен')+'</b><span>'+(r?(l?esc(l.name):'без подписи')+' · с '+fT(r.s):'')+'</span></div><div class="nrow"><button class="ncut" data-act="cut">● '+(r?'Отрезать':'Начать')+'</button>'+stopHTML()+'</div></div>':'<p class="devnote">Уведомление выключено в настройках.</p>';
+    h+=S.set.lock?'<div class="ntf"><div class="nh"><i></i>SimplestCut · '+(r?'идёт отрезок':'остановлено')+'</div><div class="nb"><b class="num" data-live="nrun">'+(r?fClock(t-r.s):'Таймер остановлен')+'</b><span>'+(r?(l?esc(l.name):'без подписи')+' · с '+fT(r.s):'')+'</span></div><div class="nrow"><button class="ncut" data-act="cut">● '+(r?'Отрезать':'Начать')+'</button>'+stopHTML()+'</div></div>':'<p class="devnote">Уведомление выключено в настройках.</p>';
     h+='<p class="devnote">Уведомление на заблокированном экране. Свёрнутое уведомление в Android низкое (около 64 dp), поэтому круг здесь становится широкой кнопкой, а «Стоп» узкой справа. Логика та же: нажал — граница, «Стоп» дважды — остановка.</p></div>';
   }
   el.innerHTML=h;

@@ -134,9 +134,9 @@ fun SettingsScreen() {
             BigButton("Не давать системе усыплять приложение", Modifier.fillMaxWidth(), primary = false) {
                 try { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) {}
             }
-            Note("Найди в списке SimpleCut и выбери «Не оптимизировать». Нажатия записываются в любом случае, но так таймер в уведомлении не отстаёт.")
+            Note("Найди в списке SimplestCut и выбери «Не оптимизировать». Нажатия записываются в любом случае, но так таймер в уведомлении не отстаёт.")
             Spacer(Modifier.height(6.dp))
-            Note("Виджет: долго нажми на пустое место рабочего стола → Виджеты → SimpleCut.")
+            Note("Виджет: долго нажми на пустое место рабочего стола → Виджеты → SimplestCut.")
         }
 
         H("Подписи")
@@ -172,7 +172,7 @@ fun SettingsScreen() {
 
         H("Данные")
         Item {
-            BigButton("Экспорт в CSV", Modifier.fillMaxWidth(), primary = false) { export.launch("simplecut.csv") }
+            BigButton("Экспорт в CSV", Modifier.fillMaxWidth(), primary = false) { export.launch("simplestcut.csv") }
             Note("Все отрезки одним файлом: начало, конец, длительность, подпись. Данные хранятся только на этом телефоне.")
         }
     }

@@ -31,9 +31,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk SimpleCut.apk
+          cp app/build/outputs/apk/release/app-release.apk SimplestCut.apk
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest SimpleCut.apk \
-            --title "SimpleCut, сборка ${{ github.run_number }}" \
-            --notes "Скачай SimpleCut.apk на телефон и установи. Новая сборка ставится поверх старой, данные сохраняются." \
+          gh release create latest SimplestCut.apk \
+            --title "SimplestCut, сборка ${{ github.run_number }}" \
+            --notes "Скачай SimplestCut.apk на телефон и установи. Новая сборка ставится поверх старой, данные сохраняются." \
             --latest

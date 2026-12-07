@@ -7,7 +7,7 @@
 
     <application
         android:name=".App"
-        android:label="SimpleCut"
+        android:label="SimplestCut"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
@@ -32,7 +32,7 @@
             </intent-filter>
         </receiver>
 
-        <receiver android:name=".Widget" android:exported="true" android:label="SimpleCut">
+        <receiver android:name=".Widget" android:exported="true" android:label="SimplestCut">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

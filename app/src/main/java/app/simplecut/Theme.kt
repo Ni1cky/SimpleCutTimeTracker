@@ -65,7 +65,7 @@ private val Dark = Palette(
 val LocalP = staticCompositionLocalOf { Light }
 
 @Composable
-fun SimpleCutTheme(content: @Composable () -> Unit) {
+fun SimplestCutTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
     val p = if (dark) Dark else Light
     val scheme = if (dark) darkColorScheme(
