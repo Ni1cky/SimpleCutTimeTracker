@@ -225,6 +225,13 @@ class StoreTest {
         assertNull(Store.split(ctx, Store.segments[0].id, at(12)))
     }
 
+    @Test fun labelColourCanBeChangedAndIsKept() {
+        val l = Store.createLabel(ctx, "Работа", false)
+        Store.setColor(ctx, l.id, PICKER_COLORS[12])
+        Store.reloadForTests(ctx)
+        assertEquals(PICKER_COLORS[12], Store.label(l.id)!!.color)
+    }
+
     @Test fun labelsAreNotDuplicated() {
         val a = Store.createLabel(ctx, "Работа", false)
         val b = Store.createLabel(ctx, "  работа ", false)

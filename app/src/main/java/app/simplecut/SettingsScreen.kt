@@ -8,6 +8,9 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,6 +69,7 @@ fun SettingsScreen() {
     var labOpen by remember { mutableStateOf(false) }
     var lq by remember { mutableStateOf("") }
     var renaming by remember { mutableStateOf<Label?>(null) }
+    var coloring by remember { mutableStateOf<Label?>(null) }
     var win by remember { mutableFloatStateOf(Store.settings.stopWindowSec.toFloat()) }
     var auto by remember { mutableFloatStateOf(Store.settings.autoStopHours.toFloat()) }
     val enableNotif = rememberNotificationEnabler()
@@ -162,10 +166,10 @@ fun SettingsScreen() {
                 val pinned = found.filter { it.pinned }.sortedByDescending { it.created }
                 val rest = found.filter { !it.pinned }.sortedByDescending { it.created }
                 if (found.isEmpty()) Note(if (Store.labels.isEmpty()) "Подписей пока нет. Они появятся, когда подпишешь первый отрезок." else "Ничего не найдено")
-                if (pinned.isNotEmpty()) { Sub("★ Закреплённые"); pinned.forEach { LabelRow(it, counts[it.id] ?: 0, { renaming = it }) } }
-                if (rest.isNotEmpty()) { Sub("Остальные"); rest.forEach { LabelRow(it, counts[it.id] ?: 0, { renaming = it }) } }
+                if (pinned.isNotEmpty()) { Sub("★ Закреплённые"); pinned.forEach { LabelRow(it, counts[it.id] ?: 0, { renaming = it }, { coloring = it }) } }
+                if (rest.isNotEmpty()) { Sub("Остальные"); rest.forEach { LabelRow(it, counts[it.id] ?: 0, { renaming = it }, { coloring = it }) } }
                 Spacer(Modifier.height(6.dp))
-                Note("Сверху закреплённые, ниже остальные; внутри групп новые выше старых. Звёздочка закрепляет: подпись всегда видна при выборе. Нажми на название, чтобы переименовать.")
+                Note("Сверху закреплённые, ниже остальные; внутри групп новые выше старых. Звёздочка закрепляет: подпись всегда видна при выборе. Нажми на кружок, чтобы сменить цвет, на название, чтобы переименовать.")
             }
         }
 
@@ -174,6 +178,31 @@ fun SettingsScreen() {
             BigButton("Экспорт в CSV", Modifier.fillMaxWidth(), primary = false) { export.launch("simplestcut.csv") }
             Note("Все отрезки одним файлом: начало, конец, длительность, подпись. Данные хранятся только на этом телефоне.")
         }
+    }
+
+    coloring?.let { l ->
+        AlertDialog(
+            onDismissRequest = { coloring = null },
+            title = { Text("Цвет: ${l.name}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    for (row in PICKER_COLORS.toList().chunked(6)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            for (c in row) {
+                                val chosen = c == l.color
+                                Box(
+                                    Modifier.size(38.dp).clip(CircleShape).background(Color(c))
+                                        .then(if (chosen) Modifier.border(3.dp, p.ink, CircleShape) else Modifier)
+                                        .clickable { Store.setColor(context, l.id, c); coloring = null },
+                                    contentAlignment = Alignment.Center
+                                ) { if (chosen) Box(Modifier.size(10.dp).clip(CircleShape).background(Color.White)) }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { coloring = null }) { Text("Отмена") } }
+        )
     }
 
     renaming?.let { l ->
@@ -194,12 +223,13 @@ fun SettingsScreen() {
 }
 
 @Composable
-private fun LabelRow(l: Label, count: Int, onRename: () -> Unit) {
+private fun LabelRow(l: Label, count: Int, onRename: () -> Unit, onColor: () -> Unit) {
     val p = LocalP.current
     val context = LocalContext.current
     Column {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Dot(Color(l.color), 22)
+            // the colour dot: tap to change the colour
+            Box(Modifier.size(44.dp).clip(CircleShape).clickable { onColor() }, contentAlignment = Alignment.Center) { Dot(Color(l.color), 24) }
             Text(l.name, Modifier.weight(1f).clickable { onRename() }.padding(horizontal = 12.dp, vertical = 10.dp), color = p.ink, fontSize = 16.sp)
             Text("$count", fontSize = 13.sp, color = p.mu, style = Num)
             IconButton(onClick = { Store.setPinned(context, l.id, !l.pinned) }) {

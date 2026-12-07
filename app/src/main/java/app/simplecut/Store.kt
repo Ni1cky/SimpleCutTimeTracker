@@ -13,7 +13,7 @@ import java.util.UUID
 
 data class Segment(val id: String, var start: Long, var end: Long?, var label: String?)
 
-data class Label(val id: String, var name: String, val color: Int, var pinned: Boolean, val created: Long)
+data class Label(val id: String, var name: String, var color: Int, var pinned: Boolean, val created: Long)
 
 data class Settings(var stopWindowSec: Int = 3, var autoStopHours: Int = 24, var lockScreen: Boolean = true)
 
@@ -24,6 +24,13 @@ val PALETTE = intArrayOf(
     0xFF2F6FED.toInt(), 0xFF12A150.toInt(), 0xFF8A4DFF.toInt(), 0xFFE8A10C.toInt(), 0xFFE0457B.toInt(),
     0xFF0EA5B7.toInt(), 0xFFA35F2C.toInt(), 0xFF5B6BD6.toInt(), 0xFF7A8A12.toInt(), 0xFFD0437A.toInt(),
     0xFF3D8B7D.toInt(), 0xFFB5651D.toInt()
+)
+
+/** Colours offered when the user picks one by hand: the automatic ones plus a few more. */
+val PICKER_COLORS = intArrayOf(
+    0xFF2F6FED.toInt(), 0xFF5B6BD6.toInt(), 0xFF0EA5B7.toInt(), 0xFF3D8B7D.toInt(), 0xFF12A150.toInt(), 0xFF7A8A12.toInt(),
+    0xFFE8A10C.toInt(), 0xFFB5651D.toInt(), 0xFFA35F2C.toInt(), 0xFFE0457B.toInt(), 0xFFD0437A.toInt(), 0xFF8A4DFF.toInt(),
+    0xFFD64545.toInt(), 0xFFF07B3F.toInt(), 0xFF2B9AF3.toInt(), 0xFF6D4C41.toInt(), 0xFF607D8B.toInt(), 0xFF37474F.toInt()
 )
 
 /** Result of a change the user asked for; message is shown when it could not be applied. */
@@ -213,6 +220,12 @@ object Store {
     @Synchronized
     fun setPinned(context: Context, id: String, pinned: Boolean) {
         label(id)?.pinned = pinned
+        commit(context)
+    }
+
+    @Synchronized
+    fun setColor(context: Context, id: String, color: Int) {
+        label(id)?.color = color
         commit(context)
     }
 
