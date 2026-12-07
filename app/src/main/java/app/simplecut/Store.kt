@@ -47,6 +47,8 @@ object Store {
     /** Bumped after every change; the screens observe it and redraw. */
     val version = MutableStateFlow(0)
 
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
     /** Until this moment (wall clock, ms) a tap on Stop really stops. */
     @Volatile var armedUntil = 0L
 
@@ -118,7 +120,7 @@ object Store {
 
     // ---------- reading ----------
 
-    fun now() = System.currentTimeMillis()
+    fun now() = clock?.invoke() ?: System.currentTimeMillis()
     fun running(): Segment? = segments.lastOrNull { it.end == null }
     fun endOf(s: Segment) = s.end ?: now()
     fun label(id: String?): Label? = if (id == null) null else labels.firstOrNull { it.id == id }
@@ -136,7 +138,7 @@ object Store {
     fun cut(context: Context): Long {
         autoStop(context, save = false)
         val t = now()
-        running()?.end = t
+        running()?.let { it.end = maxOf(t, it.start) }
         segments += Segment(newId(), t, null, null)
         armedUntil = 0
         commit(context)
@@ -159,6 +161,8 @@ object Store {
         armedUntil = t + settings.stopWindowSec * 1000L
         version.value = version.value + 1
         Surfaces.refresh(context)
+        val app = context.applicationContext
+        mainHandler.postDelayed({ disarm(app) }, settings.stopWindowSec * 1000L + 100)
         return false
     }
 
@@ -233,7 +237,8 @@ object Store {
 
     @Synchronized
     fun restore(context: Context, s: Segment) {
-        if (s.end == null && running() != null) s.end = now()
+        val r = running()
+        if (s.end == null && r != null) s.end = maxOf(s.start, r.start)
         segments += s
         commit(context)
         Alarms.scheduleAutoStop(context)
@@ -294,10 +299,11 @@ object Store {
 
     fun csv(): String {
         val zone = ZoneId.systemDefault()
+        val f = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
         val sb = StringBuilder("start,end,duration_min,label\n")
         for (s in segments) {
-            val st = Instant.ofEpochMilli(s.start).atZone(zone).toLocalDateTime().toString().take(19).replace('T', ' ')
-            val en = s.end?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDateTime().toString().take(19).replace('T', ' ') } ?: ""
+            val st = f.format(Instant.ofEpochMilli(s.start).atZone(zone))
+            val en = s.end?.let { f.format(Instant.ofEpochMilli(it).atZone(zone)) } ?: ""
             val name = label(s.label)?.name?.let { "\"" + it.replace("\"", "\"\"") + "\"" } ?: ""
             sb.append(st).append(',').append(en).append(',').append((endOf(s) - s.start) / MINUTE).append(',').append(name).append('\n')
         }
@@ -305,6 +311,28 @@ object Store {
     }
 
     private fun newId() = UUID.randomUUID().toString().substring(0, 12)
+
+    /** Tests only: forget everything and start from an empty file. */
+    @Synchronized
+    fun resetForTests(context: Context) {
+        File(context.filesDir, "simplecut.json").delete()
+        segments.clear(); labels.clear()
+        settings.stopWindowSec = 3; settings.autoStopHours = 24; settings.lockScreen = true
+        armedUntil = 0
+        loaded = false
+        init(context)
+    }
+
+    /** Tests only: read the file again, as after the app was restarted. */
+    @Synchronized
+    fun reloadForTests(context: Context) {
+        segments.clear(); labels.clear()
+        loaded = false
+        init(context)
+    }
+
+    /** Tests only: a fixed clock. */
+    @Volatile var clock: (() -> Long)? = null
 }
 
 // ---------- time helpers ----------
@@ -313,6 +341,6 @@ object Days {
     val zone: ZoneId get() = ZoneId.systemDefault()
     fun dateOf(t: Long): LocalDate = Instant.ofEpochMilli(t).atZone(zone).toLocalDate()
     fun startOf(d: LocalDate): Long = d.atStartOfDay(zone).toInstant().toEpochMilli()
-    fun today(): LocalDate = dateOf(System.currentTimeMillis())
+    fun today(): LocalDate = dateOf(Store.now())
     fun weekStart(d: LocalDate): LocalDate = d.minusDays((d.dayOfWeek.value - 1).toLong())
 }

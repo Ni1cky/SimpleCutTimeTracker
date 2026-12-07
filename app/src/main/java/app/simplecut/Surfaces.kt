@@ -177,14 +177,16 @@ class ActionReceiver : BroadcastReceiver() {
                 buzz(context, if (stopped) 60 else 15)
                 if (!stopped && Store.isArmed()) {
                     // Put the button back after the window; goAsync keeps the receiver alive for it.
+                    // Store puts the button back itself; goAsync only keeps the process alive meanwhile.
                     val pending = goAsync()
                     Handler(Looper.getMainLooper()).postDelayed({
                         Store.disarm(context)
                         pending.finish()
-                    }, Store.settings.stopWindowSec * 1000L + 150)
+                    }, Store.settings.stopWindowSec * 1000L + 300)
                 }
             }
-            ACTION_AUTOSTOP -> Store.autoStop(context)
+            // An alarm can come a little early; then simply wait for the next one.
+            ACTION_AUTOSTOP -> if (!Store.autoStop(context)) Alarms.scheduleAutoStop(context)
             ACTION_NOTIF_GONE -> Surfaces.updateNotification(context)
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
                 Store.autoStop(context)

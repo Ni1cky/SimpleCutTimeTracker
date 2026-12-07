@@ -37,6 +37,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -118,6 +119,21 @@ fun AppRoot() {
         }
     }
 
+    // If the app stayed open past midnight, views that showed "today" move on to the new today.
+    val v = Store.version.collectAsState().value
+    val shownToday = remember { mutableStateOf(Days.today()) }
+    LaunchedEffect(v) {
+        val t = Days.today()
+        val old = shownToday.value
+        if (t != old) {
+            if (ui.day == old) ui.day = t
+            if (ui.statsDay == old) ui.statsDay = t
+            if (ui.statsWeek == Days.weekStart(old)) ui.statsWeek = Days.weekStart(t)
+            if (ui.rangeTo == old) { ui.rangeFrom = ui.rangeFrom.plusDays(java.time.temporal.ChronoUnit.DAYS.between(old, t)); ui.rangeTo = t }
+            shownToday.value = t
+        }
+    }
+
     BackHandler(enabled = ui.settings) { ui.settings = false }
     BackHandler(enabled = !ui.settings && ui.tab != 0) { ui.tab = 0 }
 
@@ -177,7 +193,9 @@ fun AppRoot() {
             }
         }
         ui.sheetSeg?.let { id ->
-            LabelSheet(id, ui.sheetReview, onDismiss = { ui.sheetSeg = null })
+            androidx.compose.runtime.key(id) {
+                LabelSheet(id, ui.sheetReview, onDismiss = { ui.sheetSeg = null })
+            }
         }
     }
 }

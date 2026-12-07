@@ -92,6 +92,9 @@ fun chipSets(seg: Segment): ChipSets {
 fun timeOn(base: Long, h: Int, m: Int): Long =
     Instant.ofEpochMilli(base).atZone(Days.zone).withHour(h).withMinute(m).withSecond(0).withNano(0).toInstant().toEpochMilli()
 
+/** Same clock time on the next calendar day. */
+fun nextDay(t: Long): Long = Instant.ofEpochMilli(t).atZone(Days.zone).plusDays(1).toInstant().toEpochMilli()
+
 private fun hm(t: Long): Pair<Int, Int> { val z = Instant.ofEpochMilli(t).atZone(Days.zone); return z.hour to z.minute }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -106,6 +109,7 @@ fun LabelSheet(startId: String, review: Boolean, onDismiss: () -> Unit) {
     var q by remember { mutableStateOf("") }
     var pinNew by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
+    val skipped = remember { mutableSetOf<String>() }
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val now = rememberNow()
 
@@ -115,9 +119,12 @@ fun LabelSheet(startId: String, review: Boolean, onDismiss: () -> Unit) {
     val dayTo = Days.startOf(Days.dateOf(s.start).plusDays(1))
 
     fun nextUnlabeled() {
-        val rest = Store.inRange(dayFrom, dayTo).filter { it.label == null && it.end != null && it.id != cur }
+        val unlabeled = Store.inRange(dayFrom, dayTo).filter { it.label == null && it.end != null }
+        val rest = unlabeled.filter { it.id != cur && it.id !in skipped }
         val n = rest.firstOrNull { it.start > s.start } ?: rest.firstOrNull()
-        if (n == null) { snack("Все отрезки дня подписаны", null, null); onDismiss() } else { cur = n.id; q = ""; mode = 0 }
+        if (n != null) { cur = n.id; q = ""; mode = 0; err = null; return }
+        snack(if (unlabeled.isEmpty()) "Все отрезки дня подписаны" else "Разбор закончен, без подписи осталось: ${unlabeled.size}", null, null)
+        onDismiss()
     }
 
     fun pick(id: String) {
@@ -219,7 +226,7 @@ fun LabelSheet(startId: String, review: Boolean, onDismiss: () -> Unit) {
                     HorizontalDivider(color = p.ln)
                     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (review) {
-                            BigButton("Пропустить", Modifier.weight(1f), primary = false) { nextUnlabeled() }
+                            BigButton("Пропустить", Modifier.weight(1f), primary = false) { skipped += cur; nextUnlabeled() }
                             BigButton("Готово", Modifier.weight(1f)) { onDismiss() }
                         } else {
                             BigButton("Время", Modifier.weight(1f), primary = false) { err = null; mode = 1 }
@@ -259,7 +266,7 @@ fun LabelSheet(startId: String, review: Boolean, onDismiss: () -> Unit) {
                         BigButton("Сохранить", Modifier.weight(1f)) {
                             val ns = timeOn(s.start, start.first, start.second)
                             var ne: Long? = if (s.end == null) null else timeOn(s.end!!, end.first, end.second)
-                            if (ne != null && ne <= ns) ne = timeOn(ns, end.first, end.second).let { if (it <= ns) it + 24 * HOUR else it }
+                            if (ne != null && ne <= ns) ne = timeOn(ns, end.first, end.second).let { if (it <= ns) nextDay(it) else it }
                             when (val res = Store.editTime(context, cur, ns, ne, move)) {
                                 is Result.Ok -> { mode = 0; snack("Время сохранено", null, null) }
                                 is Result.Error -> err = res.message
@@ -278,7 +285,7 @@ fun LabelSheet(startId: String, review: Boolean, onDismiss: () -> Unit) {
                         BigButton("Назад", Modifier.weight(1f), primary = false) { mode = 0 }
                         BigButton("Разрезать", Modifier.weight(1f)) {
                             var t = timeOn(s.start, at.first, at.second)
-                            if (t <= s.start) t += 24 * HOUR
+                            if (t <= s.start) t = nextDay(t)
                             val id = Store.split(context, cur, t)
                             if (id == null) err = "Точка должна быть внутри отрезка (${Fmt.time(s.start)}–${if (s.end == null) "сейчас" else Fmt.time(e)})"
                             else { snack("Разрезано в ${Fmt.time(t)}", null, null); cur = id; mode = 0 }

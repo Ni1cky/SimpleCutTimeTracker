@@ -24,6 +24,16 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
+      - name: Tests
+        run: gradle :app:testDebugUnitTest --no-daemon
+
+      - name: Upload test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: app/build/reports/tests/
+
       - name: Build
         run: gradle :app:assembleRelease --stacktrace --no-daemon
 

@@ -71,7 +71,7 @@ fun DayScreen(ui: UiState) {
     val to = Days.startOf(day.plusDays(1))
     val isToday = day == today
     var cal by remember { mutableStateOf(false) }
-    var openId by remember { mutableStateOf<String?>(null) }
+    var openId by remember(day) { mutableStateOf<String?>(null) }
 
     val list = Store.inRange(from, to)
     val unl = list.filter { it.label == null && it.end != null }

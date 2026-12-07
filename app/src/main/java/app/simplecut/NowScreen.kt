@@ -125,7 +125,9 @@ fun NowScreen(ui: UiState) {
             val l = Store.label(prev.label)
             Card(title = "Предыдущий отрезок") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${Fmt.time(prev.start)}–${Fmt.time(prev.end!!)}", fontWeight = FontWeight.SemiBold, style = Num, color = p.ink)
+                    val pd = Days.dateOf(prev.start)
+                    val prefix = if (pd == today) "" else if (pd == today.minusDays(1)) "вчера " else Fmt.dayShort(pd) + " "
+                    Text("$prefix${Fmt.time(prev.start)}–${Fmt.time(prev.end!!)}", fontWeight = FontWeight.SemiBold, style = Num, color = p.ink)
                     Text("  · ${Fmt.dur(prev.end!! - prev.start)}", color = p.mu, modifier = Modifier.weight(1f))
                     LabelChip(l?.name ?: "подписать", l?.let { Color(it.color) }, dashed = l == null) { ui.openSeg(prev.id) }
                 }
@@ -159,8 +161,10 @@ fun StopStrip(now: Long) {
     val view = LocalView.current
     val snack = LocalSnack.current
     val r = Store.running()
-    val armed = r != null && now < Store.armedUntil
-    val frac = if (armed) ((Store.armedUntil - now).toFloat() / (Store.settings.stopWindowSec * 1000f)).coerceIn(0f, 1f) else 0f
+    // [now] only drives the redraw; the decision uses the same clock as Store.
+    val t = maxOf(now, 0L).let { Store.now() }
+    val armed = r != null && t < Store.armedUntil
+    val frac = if (armed) ((Store.armedUntil - t).toFloat() / (Store.settings.stopWindowSec * 1000f)).coerceIn(0f, 1f) else 0f
     Box(
         Modifier
             .fillMaxWidth()
