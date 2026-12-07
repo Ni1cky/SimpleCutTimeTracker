@@ -76,17 +76,23 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
-// The Android image for tests is downloaded by Gradle (cached, retried), not by Robolectric at run time.
-val robolectricRuntime: Configuration by configurations.creating
+// The Android images for tests are downloaded by Gradle (cached, retried), not by Robolectric at run time.
+val robolectricRuntime: Configuration by configurations.creating { isTransitive = false }
 dependencies {
     robolectricRuntime("org.robolectric:android-all-instrumented:13-robolectric-9030017-i7")
+    robolectricRuntime("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
+}
+val robolectricJars = tasks.register<Copy>("robolectricJars") {
+    from(robolectricRuntime)
+    into(layout.buildDirectory.dir("robolectric-jars"))
 }
 
 tasks.withType<Test> {
-    inputs.files(robolectricRuntime)
+    dependsOn(robolectricJars)
+    val jarDir = layout.buildDirectory.dir("robolectric-jars")
     doFirst {
         systemProperty("robolectric.offline", "true")
-        systemProperty("robolectric.dependency.dir", robolectricRuntime.singleFile.parentFile.absolutePath)
+        systemProperty("robolectric.dependency.dir", jarDir.get().asFile.absolutePath)
     }
     testLogging {
         events("failed")
