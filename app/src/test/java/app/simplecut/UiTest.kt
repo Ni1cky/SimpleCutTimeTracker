@@ -5,7 +5,9 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -43,6 +45,7 @@ class UiTest {
     @Test fun lockScreenSwitchTurnsOffAndOn() {
         rule.setContent { SimplestCutTheme { SettingsScreen() } }
         val sw = rule.onNode(isToggleable())
+        sw.performScrollTo()
         sw.assertIsOn()
         sw.performClick()
         rule.waitForIdle()
@@ -68,7 +71,8 @@ class UiTest {
         rule.mainClock.advanceTimeBy(500)
         assertEquals(3, Store.segments.size)
 
-        rule.onNodeWithText("Удалить · ещё свайп", useUnmergedTree = true).performTouchInput { swipeLeft() }
+        // every row has its own red part; the first row is 09:00–10:00
+        rule.onAllNodesWithText("Удалить · ещё свайп", useUnmergedTree = true)[0].performTouchInput { swipeLeft() }
         rule.waitForIdle()
         assertEquals(2, Store.segments.size)
         assertTrue(Store.segments.none { it.start == at(9) })
